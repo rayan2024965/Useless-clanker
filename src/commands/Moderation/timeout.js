@@ -6,13 +6,13 @@ import { InteractionHelper } from '../../utils/interactionHelper.js';
 import { ModerationService } from '../../services/moderation/moderationService.js';
 
 const durationChoices = [
-    { name: "5m", value: 5 },
-    { name: "10m", value: 10 },
-    { name: "30m", value: 30 },
-    { name: "1h", value: 60 },
-    { name: "6h", value: 360 },
-    { name: "1d", value: 1440 },
-    { name: "1w", value: 10080 },
+    { name: "5 minutes", value: 5 },
+    { name: "10 minutes", value: 10 },
+    { name: "30 minutes", value: 30 },
+    { name: "1 hour", value: 60 },
+    { name: "6 hours", value: 360 },
+    { name: "1 day", value: 1440 },
+    { name: "1 week", value: 10080 },
 ];
 export default {
     data: new SlashCommandBuilder()
