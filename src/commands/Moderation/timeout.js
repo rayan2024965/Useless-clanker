@@ -14,6 +14,7 @@ const durationChoices = [
     { name: "1 day", value: 1440 },
     { name: "1 week", value: 10080 },
 ];
+
 export default {
     data: new SlashCommandBuilder()
         .setName("timeout")
@@ -24,22 +25,29 @@ export default {
                 .setDescription("User to timeout")
                 .setRequired(true),
         )
-        .addIntegerOption(
-            (option) =>
-                option
-                    .setName("duration")
-                    .setDescription("Duration of the timeout")
-                    .setRequired(true)
-                    .addChoices(...durationChoices),
+        .addIntegerOption((option) =>
+            option
+                .setName("duration")
+                .setDescription("Choose a preset duration")
+                .addChoices(...durationChoices),
+        )
+        .addIntegerOption((option) =>
+            option
+                .setName("custom_duration")
+                .setDescription("Enter a custom duration in minutes")
+                .setMinValue(1)
+                .setMaxValue(40320),
         )
         .addStringOption((option) =>
             option.setName("reason").setDescription("Reason for the timeout"),
         )
         .setDefaultMemberPermissions(PermissionFlagsBits.ModerateMembers),
+
     category: "moderation",
 
     async execute(interaction, config, client) {
         const deferSuccess = await InteractionHelper.safeDefer(interaction);
+
         if (!deferSuccess) {
             logger.warn(`Timeout interaction defer failed`, {
                 userId: interaction.user.id,
@@ -51,7 +59,8 @@ export default {
 
         const targetUser = interaction.options.getUser("target");
         const member = interaction.options.getMember("target");
-        const durationMinutes = interaction.options.getInteger("duration");
+        const presetDuration = interaction.options.getInteger("duration");
+        const customDuration = interaction.options.getInteger("custom_duration");
         const reason = interaction.options.getString("reason") || "No reason provided";
 
         if (!targetUser) {
@@ -70,6 +79,7 @@ export default {
                 "You cannot timeout yourself.",
             );
         }
+
         if (targetUser.id === client.user.id) {
             throw new TitanBotError(
                 "Cannot timeout bot",
@@ -77,6 +87,7 @@ export default {
                 "You cannot timeout the bot.",
             );
         }
+
         if (!member) {
             throw new TitanBotError(
                 "Target not found",
@@ -85,26 +96,6 @@ export default {
             );
         }
 
-        const durationMs = durationMinutes * 60 * 1000;
-        const result = await ModerationService.timeoutUser({
-            guild: interaction.guild,
-            member,
-            moderator: interaction.member,
-            durationMs,
-            reason,
-        });
-
-        const durationDisplay =
-            durationChoices.find((c) => c.value === durationMinutes)
-                ?.name || `${durationMinutes} minutes`;
-
-        await InteractionHelper.safeEditReply(interaction, {
-            embeds: [
-                successEmbed(
-                    `⏳ **Timed out** ${targetUser.tag} for ${durationDisplay}.`,
-                    `**Reason:** ${reason}\n**Case ID:** #${result.caseId}`,
-                ),
-            ],
-        });
-    },
-};
+        if ((presetDuration === null) === (customDuration === null)) {
+            throw new TitanBotError(
+... (31 lines left)
